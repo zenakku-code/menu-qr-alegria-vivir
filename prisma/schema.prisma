@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Usuario administrador
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // Hasheado con bcrypt
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Configuración del menú
+model MenuConfig {
+  id              String   @id @default(cuid())
+  slug            String   @unique // URL amigable para el menú público
+  name            String   // Nombre del establecimiento
+  description     String?  // Texto de bienvenida
+  backgroundColor String   @default("#FAFAF8")
+  textColor       String   @default("#2D2D2D")
+  accentColor     String   @default("#7A9B76")
+  logoUrl         String?  // URL del logo
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  categories Category[]
+}
+
+// Categorías del menú (Entradas, Platos Principales, etc.)
+model Category {
+  id           String     @id @default(cuid())
+  name         String
+  description  String?
+  order        Int        @default(0) // Para ordenar las categorías
+  menuConfigId String
+  menuConfig   MenuConfig @relation(fields: [menuConfigId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  items MenuItem[]
+  
+  @@index([menuConfigId])
+}
+
+// Items individuales del menú
+model MenuItem {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  price       Float
+  imageUrl    String?  // Opcional
+  available   Boolean  @default(true)
+  order       Int      @default(0) // Para ordenar los items dentro de la categoría
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([categoryId])
+}
